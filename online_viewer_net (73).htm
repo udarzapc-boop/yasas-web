@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Finsight Mobile - Money Tracker App</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #eef1f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide scrollbar for horizontal goal cards */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom vertical scrollbar inside phone shell */
+    .app-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .app-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    /* Soft blue gradient card matching screenshot */
+    .hero-balance-card {
+      background: radial-gradient(circle at 82% 20%, rgba(147, 197, 253, 0.85) 0%, rgba(59, 130, 246, 0.92) 42%, #2563EB 100%);
+      box-shadow: 0 16px 32px -10px rgba(37, 99, 235, 0.45);
+    }
+
+    /* Floating glassmorphic bottom dock matching screenshot */
+    .floating-nav-dock {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(226, 232, 240, 0.85);
+    }
+
+    /* Center glowing AI orb button */
+    .ai-orb-btn {
+      background: radial-gradient(circle at 30% 30%, #60A5FA, #2563EB 65%, #1D4ED8 100%);
+      box-shadow: 0 8px 20px -2px rgba(37, 99, 235, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.75s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:py-6">
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-5 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4"></div>
+
+  <!-- Mobile App Container (Full-screen on Android phones, sleek mobile frame on Desktop) -->
+  <div class="w-full sm:max-w-[420px] h-screen sm:h-[850px] bg-[#F7F8FA] sm:rounded-[40px] sm:border-[8px] sm:border-slate-900 sm:shadow-2xl relative flex flex-col overflow-hidden">
+
+    <!-- Sync Progress Bar -->
+    <div id="topSyncBar" class="hidden h-1 w-full bg-blue-100 overflow-hidden shrink-0">
+      <div class="h-full bg-blue-600 w-1/2 animate-pulse"></div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCREEN 1: HOME SCREEN (Matching Left Phone) -->
+    <!-- ========================================== -->
+    <section id="screen-home" class="screen-view flex-1 overflow-y-auto app-scroll px-5 pt-5 pb-28 space-y-5">
+      
+      <!-- Top Greeting Header -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-slate-800 to-blue-600 p-0.5 shadow-xs">
+            <div class="w-full h-full rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
+              MT
+            </div>
+          </div>
+          <div>
+            <p class="text-[11px] font-medium text-slate-400">Hello, welcome back!</p>
+            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">Yasas Ranmina</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Month Selector Pill -->
+          <input type="month" id="mobileMonthSelector" class="bg-white border border-slate-200/80 rounded-full px-2.5 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none shadow-2xs">
+          <!-- Quick Sync / Settings Bell -->
+          <button onclick="switchScreen('settings')" class="w-10 h-10 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 shadow-2xs active:scale-95 transition relative">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 absolute top-2.5 right-2.5"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Blue Balance Card (Exact Screenshot Style) -->
+      <div class="hero-balance-card rounded-[28px] p-5 text-white relative overflow-hidden">
+        <!-- Soft light blobs -->
+        <div class="absolute -top-10 right-6 w-36 h-36 bg-white/25 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -left-8 w-36 h-36 bg-blue-900/30 rounded-full blur-xl pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-blue-100">Your Balance (Net Worth)</span>
+            <button onclick="fetchData(true)" title="Sync Google Sheet" class="p-1.5 rounded-full bg-white/15 hover:bg-white/25 transition">
+              <i id="homeSyncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-white"></i>
+            </button>
+          </div>
+
+          <!-- Main Balance + Eye Icon -->
+          <div class="flex items-center gap-2.5 MT-1">
+            <h2 id="homeNetBalance" class="sensitive-val text-[28px] font-extrabold tracking-tight leading-tight">Rs. 0.00</h2>
+            <button onclick="togglePrivacy()" class="p-1 text-blue-100 hover:text-white transition">
+              <i id="homeEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Account / Sheet Reference Number -->
+          <div class="flex items-center gap-1.5 mt-1.5 text-[11px] text-blue-100/90 font-medium tracking-wider">
+            <span id="activeWalletLabel">ALL WALLETS • GOOGLE SHEET LIVE</span>
+            <button onclick="cycleHomeWalletView()" class="ml-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white">
+              Switch
+            </button>
+          </div>
+
+          <!-- Income & Expense Split Row -->
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-white/15">
+            <div>
+              <span class="text-[11px] text-blue-100 block">Income</span>
+              <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span id="homeMonthIncome" class="sensitive-val text-sm font-bold">Rs. 0</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[9px] font-extrabold flex items-center gap-0.5">
+                  ↗ <span id="homeIncomeBadge">100%</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="border-l border-white/15 pl-3">
+              <span class="text-[11px] text-blue-100 block">Expense</span>
+              <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span id="homeMonthExpense" class="sensitive-val text-sm font-bold">Rs. 0</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center gap-0.5">
+                  ↘ <span id="homeExpenseBadge">0%</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two Pill Action Buttons ("Transfer" & "+ Expense / Income") -->
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <button onclick="openActionSheet('transfer')" class="py-3 px-4 rounded-full bg-blue-700/80 hover:bg-blue-700 border border-white/20 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+              <span>Transfer</span>
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="openActionSheet('expense')" class="py-3 px-4 rounded-full bg-white/20 hover:bg-white/30 border border-white/25 text-white text-xs font-bold flex items-center justify-center gap-2 backdrop-blur-xs active:scale-95 transition">
+              <span>+ Add Entry</span>
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saving Goals Horizontal Slider (Exact Screenshot Style) -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">Saving Goals</h3>
+          <button onclick="openActionSheet('goal')" class="text-xs font-bold text-blue-600">+ New Goal</button>
+        </div>
+
+        <div id="homeGoalsCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+          <!-- Goal cards rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Recent Activity Card (Exact Screenshot Style) -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">Recent Activity</h3>
+          <button onclick="switchScreen('history')" class="text-xs font-bold text-blue-600">See all</button>
+        </div>
+
+        <div class="bg-white rounded-[24px] p-4 border border-slate-100 shadow-2xs">
+          <p class="text-[11px] font-semibold text-slate-400 mb-3">Latest Transactions</p>
+          <div id="homeRecentList" class="divide-y divide-slate-100">
+            <!-- Transaction items rendered dynamically -->
+          </div>
+          <div id="homeEmptyActivity" class="hidden py-6 text-center">
+            <p class="text-xs font-semibold text-slate-500">No activity recorded this month</p>
+            <button onclick="openActionSheet('income')" class="mt-2 px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+              + Add Monthly Salary
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SCREEN 2: ANALYTIC SCREEN (Matching Middle Phone) -->
+    <!-- ========================================== -->
+    <section id="screen-analytic" class="screen-view hidden flex-1 overflow-y-auto app-scroll px-5 pt-5 pb-28 space-y-5">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between">
+        <div class="w-9"></div>
+        <h2 class="text-base font-extrabold text-slate-900">Analytic</h2>
+        <button onclick="openActionSheet('expense')" class="w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Segmented Tab Pill ("Income" | "Expense") -->
+      <div class="bg-slate-200/70 p-1 rounded-full grid grid-cols-2">
+        <button id="analyticTabIncome" onclick="setAnalyticMode('income')" class="py-2 rounded-full bg-white text-slate-900 text-xs font-bold shadow-2xs transition">
+          Income
+        </button>
+        <button id="analyticTabExpense" onclick="setAnalyticMode('expense')" class="py-2 rounded-full text-slate-500 text-xs font-semibold transition">
+          Expense
+        </button>
+      </div>
+
+      <!-- Total & Capsule Bar Chart Card (Exact Middle Phone Style) -->
+      <div class="bg-white rounded-[26px] p-5 border border-slate-100 shadow-2xs">
+        <div class="flex items-start justify-between">
+          <div>
+            <p id="analyticTotalLabel" class="text-xs font-medium text-slate-400">Total Income</p>
+            <h3 id="analyticTotalValue" class="sensitive-val text-2xl font-extrabold text-slate-900 mt-0.5">Rs. 0.00</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full border border-slate-200 text-[11px] font-semibold text-slate-600">
+            Monthly ▾
+          </span>
+        </div>
+
+        <div class="mt-3 mb-2">
+          <p class="text-xs font-bold text-slate-800">Overview</p>
+          <p id="analyticPeriodLabel" class="text-[11px] text-slate-400">Selected Month Breakdown</p>
+        </div>
+
+        <div class="h-48 w-full mt-2">
+          <canvas id="analyticBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Category Doughnut Breakdown Card -->
+      <div class="bg-white rounded-[26px] p-5 border border-slate-100 shadow-2xs">
+        <div class="flex items-center justify-between mb-3">
+          <h4 id="analyticCatTitle" class="text-sm font-extrabold text-slate-900">Expense by Category</h4>
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">This Month</span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-3 items-center">
+          <div class="col-span-5 relative h-32 flex items-center justify-center">
+            <canvas id="analyticDoughnutChart"></canvas>
+          </div>
+          <div class="col-span-7 space-y-2">
+            <div>
+              <p class="text-[10px] text-slate-400">Total Tracked:</p>
+              <p id="analyticCatTotal" class="sensitive-val text-sm font-extrabold text-slate-900">Rs. 0</p>
+            </div>
+            <div id="analyticCatLegend" class="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+              <!-- Dynamic legend rows -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SCREEN 3: AI FINANCIAL ASSISTANT (Matching Right Phone) -->
+    <!-- ========================================== -->
+    <section id="screen-ai" class="screen-view hidden flex-1 overflow-y-auto app-scroll px-5 pt-5 pb-28 space-y-4">
+      
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchScreen('home')" class="w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </button>
+        <h2 class="text-base font-extrabold text-slate-900">AI Assistant</h2>
+        <button onclick="refreshAiSummary()" class="w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700">
+          <i data-lucide="sparkles" class="w-4 h-4 text-blue-600"></i>
+        </button>
+      </div>
+
+      <!-- Dark User Prompt Bubble (Exact Right Phone Style) -->
+      <div class="bg-[#18181B] text-white rounded-2xl p-4 text-xs leading-relaxed shadow-sm">
+        <p id="aiUserPromptText">Prepare this month's spending analysis summary, 5-month comparison trend, and category expense breakdown.</p>
+      </div>
+
+      <!-- AI Assistant Response Card -->
+      <div class="bg-white rounded-[26px] p-4 border border-slate-100 shadow-2xs space-y-4">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-full ai-orb-btn flex items-center justify-center text-white">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          </div>
+          <span class="text-xs font-extrabold text-slate-900">AI Assistant</span>
+        </div>
+
+        <p id="aiNarrativeText" class="text-xs text-slate-500 leading-relaxed">
+          Here's the detailed summary of your monthly spending analysis based on your live Google Sheet:
+        </p>
+
+        <!-- 2 Mini Summary Cards (Total Income & Total Expense) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-2xl bg-[#F8F9FB] border border-slate-100">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+              <span>Total Income</span>
+              <span>↗</span>
+            </div>
+            <p id="aiIncomeVal" class="sensitive-val text-xs font-extrabold text-slate-900">Rs. 0</p>
+            <span class="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold">Active</span>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#F8F9FB] border border-slate-100">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+              <span>Total Expense</span>
+              <span>↗</span>
+            </div>
+            <p id="aiExpenseVal" class="sensitive-val text-xs font-extrabold text-slate-900">Rs. 0</p>
+            <span id="aiSavingsRateBadge" class="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">0% spent</span>
+          </div>
+        </div>
+
+        <!-- 5-Month Trend Line Chart -->
+        <div class="p-3.5 rounded-2xl bg-[#F8F9FB] border border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold text-slate-800">Resume for the past 5 months</span>
+            <span class="text-xs text-slate-400">↗</span>
+          </div>
+          <div class="h-32 w-full">
+            <canvas id="aiTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Stacked Horizontal Pill Bar Breakdown (Exact Right Phone Style) -->
+        <div>
+          <p class="text-[11px] font-bold text-slate-800 mb-2">Breakdown by Category Expenses (This Month):</p>
+          <div id="aiStackedBar" class="h-3 w-full rounded-full bg-slate-100 overflow-hidden flex gap-0.5 mb-3">
+            <!-- Colored segments -->
+          </div>
+          <div id="aiCategoryRows" class="space-y-2 text-xs">
+            <!-- Category rows with % -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Ask AI Input Pill -->
+      <form onsubmit="handleAskAi(event)" class="bg-white rounded-full p-1.5 pl-4 border border-slate-200 flex items-center gap-2 shadow-xs">
+        <button type="button" onclick="openActionSheet('expense')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        </button>
+        <input type="text" id="aiQuestionInput" placeholder="Ask about budget, savings, or expenses..." class="flex-1 text-xs bg-transparent text-slate-800 focus:outline-none">
+        <button type="submit" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+        </button>
+      </form>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SCREEN 4: WALLETS & SAVING GOALS SCREEN -->
+    <!-- ========================================== -->
+    <section id="screen-wallets" class="screen-view hidden flex-1 overflow-y-auto app-scroll px-5 pt-5 pb-28 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-slate-900">Wallets & Goals</h2>
+        <button onclick="openActionSheet('transfer')" class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+          ⇄ Transfer
+        </button>
+      </div>
+
+      <!-- 3 Wallet Cards -->
+      <div class="space-y-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 flex items-center justify-between shadow-2xs">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">💵</div>
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Cash Wallet</p>
+              <p class="text-[11px] text-slate-400">Physical cash on hand</p>
+            </div>
+          </div>
+          <p id="walletScreenCash" class="sensitive-val text-sm font-extrabold text-slate-900">Rs. 0.00</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 flex items-center justify-between shadow-2xs">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">🏦</div>
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Bank Account</p>
+              <p class="text-[11px] text-slate-400">Primary salary & card account</p>
+            </div>
+          </div>
+          <p id="walletScreenBank" class="sensitive-val text-sm font-extrabold text-slate-900">Rs. 0.00</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 flex items-center justify-between shadow-2xs">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">🐷</div>
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Savings Account</p>
+              <p class="text-[11px] text-slate-400">Reserved long-term funds</p>
+            </div>
+          </div>
+          <p id="walletScreenSavings" class="sensitive-val text-sm font-extrabold text-slate-900">Rs. 0.00</p>
+        </div>
+      </div>
+
+      <!-- Full Saving Goals List -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">All Saving Goals</h3>
+          <button onclick="openActionSheet('goal')" class="text-xs font-bold text-blue-600">+ Add Goal</button>
+        </div>
+        <div id="walletScreenGoalsList" class="space-y-3">
+          <!-- Goals rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SCREEN 5: FULL HISTORY & SETTINGS SCREEN -->
+    <!-- ========================================== -->
+    <section id="screen-history" class="screen-view hidden flex-1 overflow-y-auto app-scroll px-5 pt-5 pb-28 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-slate-900">Transaction History</h2>
+        <button onclick="switchScreen('settings')" class="px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center gap-1.5">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i> API URL
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200/80 flex items-center gap-2">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+        <input type="text" id="historySearchInput" oninput="renderHistoryScreen()" placeholder="Search category, source, or note..." class="w-full text-xs bg-transparent focus:outline-none">
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex gap-2">
+        <button onclick="setHistoryFilter('all')" id="histFilterAll" class="px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold">All</button>
+        <button onclick="setHistoryFilter('expense')" id="histFilterExp" class="px-3.5 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-xs font-semibold">Expenses</button>
+        <button onclick="setHistoryFilter('income')" id="histFilterInc" class="px-3.5 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-xs font-semibold">Income</button>
+      </div>
+
+      <div id="fullHistoryList" class="bg-white rounded-[24px] p-4 border border-slate-100 divide-y divide-slate-100">
+        <!-- Full transactions list -->
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SCREEN 6: SETTINGS & URL CONFIG SCREEN -->
+    <!-- ========================================== -->
+    <section id="screen-settings" class="screen-view hidden flex-1 overflow-y-auto app-scroll px-5 pt-5 pb-28 space-y-5">
+      <div class="flex items-center gap-3">
+        <button onclick="switchScreen('home')" class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </button>
+        <h2 class="text-base font-extrabold text-slate-900">App Settings & Sync</h2>
+      </div>
+
+      <!-- Google Apps Script URL Card -->
+      <div class="bg-white rounded-[24px] p-5 border border-slate-100 shadow-2xs space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="link" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Google Sheet API URL</h3>
+            <p class="text-[11px] text-slate-400">Syncs directly with your Web Dashboard DB</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Apps Script Web App URL</label>
+          <textarea id="settingsUrlInput" rows="3" class="w-full p-3 rounded-2xl bg-[#F7F8FA] border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="https://script.google.com/macros/s/..."></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button onclick="resetSettingsUrl()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+            Reset Default
+          </button>
+          <button onclick="saveSettingsUrl()" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm shadow-blue-600/30">
+            Save & Sync Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Android PWA Install Guide Card -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-[24px] p-5 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-5 h-5 text-blue-400"></i>
+          <h3 class="text-sm font-extrabold">Install as Android App</h3>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          1. Open this page in <b>Google Chrome</b> on your Android phone.<br>
+          2. Tap the <b>⋮ (3 dots)</b> menu at the top right.<br>
+          3. Tap <b>"Add to Home screen"</b> or <b>"Install app"</b> to use it just like a native Android app!
+        </p>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- FLOATING BOTTOM NAVIGATION DOCK (Exact Screenshot Pill) -->
+    <!-- ========================================== -->
+    <div class="absolute bottom-5 inset-x-0 z-30 flex justify-center px-5 pointer-events-none">
+      <nav class="floating-nav-dock pointer-events-auto rounded-full px-3 py-2 flex items-center gap-2 sm:gap-3">
+        <button onclick="switchScreen('home')" id="nav-home" class="nav-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-900 bg-slate-100 transition">
+          <i data-lucide="home" class="w-5 h-5"></i>
+        </button>
+        <button onclick="switchScreen('analytic')" id="nav-analytic" class="nav-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-800 transition">
+          <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+        </button>
+        
+        <!-- Center Glowing Blue AI Orb Button -->
+        <button onclick="switchScreen('ai')" id="nav-ai" class="ai-orb-btn w-13 h-13 p-3.5 rounded-full flex items-center justify-center text-white -my-1 active:scale-95 transition">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </button>
+
+        <button onclick="switchScreen('wallets')" id="nav-wallets" class="nav-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-800 transition">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </button>
+        <button onclick="switchScreen('history')" id="nav-history" class="nav-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-800 transition">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- BOTTOM SHEET MODAL FOR ADDING ENTRIES / GOALS / TRANSFERS -->
+    <!-- ========================================== -->
+    <div id="actionBottomSheet" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs">
+      <div class="bg-white w-full sm:max-w-[400px] rounded-t-[32px] sm:rounded-[32px] p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div class="flex gap-1.5 bg-slate-100 p-1 rounded-full">
+            <button onclick="switchSheetTab('expense')" id="sheetTabExpense" class="px-3 py-1 rounded-full text-[11px] font-bold bg-rose-600 text-white">Expense</button>
+            <button onclick="switchSheetTab('income')" id="sheetTabIncome" class="px-3 py-1 rounded-full text-[11px] font-bold text-slate-600">Income</button>
+            <button onclick="switchSheetTab('transfer')" id="sheetTabTransfer" class="px-3 py-1 rounded-full text-[11px] font-bold text-slate-600">Transfer</button>
+            <button onclick="switchSheetTab('goal')" id="sheetTabGoal" class="px-3 py-1 rounded-full text-[11px] font-bold text-slate-600">Goal</button>
+          </div>
+          <button onclick="closeActionSheet()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Sheet Form 1: Expense -->
+        <form id="mobExpenseForm" onsubmit="submitMobileExpense(event)" class="space-y-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500">Amount (LKR)</label>
+            <input type="number" id="mExpAmount" step="0.01" min="1" required placeholder="0.00" class="w-full mt-1 px-4 py-3 rounded-2xl bg-[#F7F8FA] border border-slate-200 text-lg font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Wallet</label>
+              <select id="mExpWallet" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+                <option value="Cash">💵 Cash</option>
+                <option value="Bank Account">🏦 Bank Account</option>
+                <option value="Savings Account">🐷 Savings</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Category</label>
+              <select id="mExpCategory" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+                <option value="Food & Dining">🍔 Food</option>
+                <option value="Transport & Fuel">⛽ Transport</option>
+                <option value="Bills & Utilities">💡 Bills</option>
+                <option value="Gym & Health">💪 Health</option>
+                <option value="Shopping">🛍️ Shopping</option>
+                <option value="Entertainment">🎬 Entertainment</option>
+                <option value="Other">📦 Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Date</label>
+              <input type="date" id="mExpDate" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Note</label>
+              <input type="text" id="mExpNote" placeholder="Lunch, Fuel..." class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs">
+            </div>
+          </div>
+          <button type="submit" id="mExpSubmitBtn" class="w-full py-3.5 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-md shadow-rose-500/30">
+            Save Expense
+          </button>
+        </form>
+
+        <!-- Sheet Form 2: Income -->
+        <form id="mobIncomeForm" onsubmit="submitMobileIncome(event)" class="space-y-3 hidden">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500">Income Amount (LKR)</label>
+            <input type="number" id="mIncAmount" step="0.01" min="1" required placeholder="0.00" class="w-full mt-1 px-4 py-3 rounded-2xl bg-[#F7F8FA] border border-slate-200 text-lg font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">To Wallet</label>
+              <select id="mIncWallet" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+                <option value="Bank Account">🏦 Bank Account</option>
+                <option value="Cash">💵 Cash</option>
+                <option value="Savings Account">🐷 Savings</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Source</label>
+              <select id="mIncSource" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+                <option value="Monthly Salary">💼 Monthly Salary</option>
+                <option value="Freelance / Side Hustle">💻 Freelance</option>
+                <option value="Bonus / Allowance">🎁 Bonus</option>
+                <option value="Other Income">💵 Other</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500">Date</label>
+            <input type="date" id="mIncDate" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+          </div>
+          <button type="submit" id="mIncSubmitBtn" class="w-full py-3.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shadow-md shadow-emerald-500/30">
+            Save Income
+          </button>
+        </form>
+
+        <!-- Sheet Form 3: Transfer -->
+        <form id="mobTransferForm" onsubmit="submitMobileTransfer(event)" class="space-y-3 hidden">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">From Wallet</label>
+              <select id="mTrfFrom" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+                <option value="Bank Account">🏦 Bank</option>
+                <option value="Cash">💵 Cash</option>
+                <option value="Savings Account">🐷 Savings</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">To Wallet</label>
+              <select id="mTrfTo" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+                <option value="Cash">💵 Cash</option>
+                <option value="Savings Account">🐷 Savings</option>
+                <option value="Bank Account">🏦 Bank</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500">Transfer Amount (LKR)</label>
+            <input type="number" id="mTrfAmount" step="0.01" min="1" required placeholder="0.00" class="w-full mt-1 px-4 py-3 rounded-2xl bg-[#F7F8FA] border border-slate-200 text-lg font-extrabold text-slate-900">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500">Note</label>
+            <input type="text" id="mTrfNote" placeholder="ATM withdrawal..." class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs">
+          </div>
+          <button type="submit" id="mTrfSubmitBtn" class="w-full py-3.5 rounded-full bg-blue-600 text-white text-xs font-extrabold shadow-md shadow-blue-600/30">
+            Transfer Now
+          </button>
+        </form>
+
+        <!-- Sheet Form 4: New Goal -->
+        <form id="mobGoalForm" onsubmit="submitMobileGoal(event)" class="space-y-3 hidden">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500">Goal Name</label>
+            <input type="text" id="mGoalName" required placeholder="e.g., New Phone, Bike, Fund" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Target (LKR)</label>
+              <input type="number" id="mGoalTarget" min="1" required placeholder="50000" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-500">Initial Saved</label>
+              <input type="number" id="mGoalInitial" min="0" value="0" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+            </div>
+          </div>
+          <button type="submit" id="mGoalSubmitBtn" class="w-full py-3.5 rounded-full bg-blue-600 text-white text-xs font-extrabold shadow-md shadow-blue-600/30">
+            Create Saving Goal
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Quick Deposit Goal Modal -->
+    <div id="mobDepositModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-5">
+      <div class="bg-white w-full max-w-[360px] rounded-[28px] p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Add Funds to Goal</h3>
+            <p id="mobDepositTitle" class="text-xs text-blue-600 font-bold">Goal Name</p>
+          </div>
+          <button onclick="closeMobDeposit()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitMobDeposit(event)" class="space-y-3">
+          <input type="number" id="mobDepositAmount" min="1" required placeholder="Amount (Rs.)" class="w-full px-4 py-3 rounded-2xl bg-[#F7F8FA] border border-slate-200 text-base font-extrabold">
+          <select id="mobDepositWallet" class="w-full px-3 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs font-bold">
+            <option value="Bank Account">Deduct from Bank Account</option>
+            <option value="Cash">Deduct from Cash Wallet</option>
+            <option value="Savings Account">Deduct from Savings Account</option>
+          </select>
+          <button type="submit" id="mobDepositBtn" class="w-full py-3 rounded-full bg-blue-600 text-white text-xs font-extrabold">
+            Confirm Deposit
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzKCga2wTfULbL8k7wttCx_K20zt9x9sWDYDjpMs_kO5-fdsmyB_qL9LcL4Yy7RyXHo/exec";
+    let API_URL = localStorage.getItem("money_tracker_api_url") || DEFAULT_API_URL;
+
+    let state = {
+      selectedMonth: "",
+      allIncome: [],
+      allExpenses: [],
+      goalsList: [],
+      walletCycle: ["all", "Cash", "Bank Account", "Savings Account"],
+      walletCycleIdx: 0,
+      wallets: {
+        "Cash": 0,
+        "Bank Account": 0,
+        "Savings Account": 0
+      },
+      analyticMode: "income",
+      historyFilter: "all",
+      hideBalances: localStorage.getItem("money_tracker_hide_balances") === "true",
+      activeDepositGoal: null
+    };
+
+    let barChartInst = null;
+    let doughnutChartInst = null;
+    let aiTrendChartInst = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initDates();
+      document.getElementById("settingsUrlInput").value = API_URL;
+      fetchData();
+    });
+
+    function initDates() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      state.selectedMonth = `${y}-${m}`;
+
+      const mSel = document.getElementById("mobileMonthSelector");
+      mSel.value = state.selectedMonth;
+      mSel.addEventListener("change", (e) => {
+        state.selectedMonth = e.target.value;
+        renderAllScreens();
+      });
+
+      document.getElementById("mExpDate").value = `${y}-${m}-${d}`;
+      document.getElementById("mIncDate").value = `${y}-${m}-${d}`;
+    }
+
+    // ==========================================
+    // NAVIGATION & SCREENS
+    // ==========================================
+    function switchScreen(screenName) {
+      document.querySelectorAll(".screen-view").forEach(el => el.classList.add("hidden"));
+      const target = document.getElementById(`screen-${screenName}`);
+      if (target) target.classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.className = "nav-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-800 transition";
+      });
+      const activeNav = document.getElementById(`nav-${screenName}`);
+      if (activeNav) {
+        activeNav.className = "nav-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-900 bg-slate-100 transition";
+      }
+
+      if (screenName === "analytic") renderAnalyticScreen();
+      if (screenName === "ai") renderAiScreen();
+      if (screenName === "history") renderHistoryScreen();
+      lucide.createIcons();
+    }
+
+    function togglePrivacy() {
+      state.hideBalances = !state.hideBalances;
+      localStorage.setItem("money_tracker_hide_balances", state.hideBalances);
+      applyPrivacy();
+    }
+
+    function applyPrivacy() {
+      const eye = document.getElementById("homeEyeIcon");
+      if (eye) {
+        eye.setAttribute("data-lucide", state.hideBalances ? "eye-off" : "eye");
+        lucide.createIcons();
+      }
+      document.querySelectorAll(".sensitive-val").forEach(el => {
+        if (state.hideBalances) el.classList.add("blur-sm", "select-none");
+        else el.classList.remove("blur-sm", "select-none");
+      });
+    }
+
+    // ==========================================
+    // SETTINGS URL UPDATE (Synced via localStorage)
+    // ==========================================
+    function saveSettingsUrl() {
+      const val = document.getElementById("settingsUrlInput").value.trim();
+      if (!val || !val.startsWith("https://")) {
+        showToast("Please enter a valid HTTPS Apps Script URL", "error");
+        return;
+      }
+      API_URL = val;
+      localStorage.setItem("money_tracker_api_url", API_URL);
+      showToast("URL Saved! Syncing Google Sheet...", "success");
+      switchScreen("home");
+      fetchData(true);
+    }
+
+    function resetSettingsUrl() {
+      API_URL = DEFAULT_API_URL;
+      document.getElementById("settingsUrlInput").value = DEFAULT_API_URL;
+      localStorage.setItem("money_tracker_api_url", DEFAULT_API_URL);
+      showToast("Reset to default URL", "success");
+    }
+
+    // ==========================================
+    // GOOGLE SHEETS SYNC (GET & POST)
+    // ==========================================
+    async function fetchData(manual = false) {
+      const bar = document.getElementById("topSyncBar");
+      const syncIcon = document.getElementById("homeSyncIcon");
+      bar.classList.remove("hidden");
+      if (syncIcon) syncIcon.classList.add("animate-spin-fast");
+
+      try {
+        const res = await fetch(API_URL, { method: "GET", redirect: "follow" });
+        const data = await res.json();
+        if (data.status === "success") {
+          state.allIncome = Array.isArray(data.income) ? data.income : [];
+          state.allExpenses = Array.isArray(data.expenses) ? data.expenses : [];
+          state.goalsList = Array.isArray(data.goals) ? data.goals : [];
+          document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-emerald-500 absolute top-2.5 right-2.5";
+          renderAllScreens();
+          if (manual) showToast("Synced with Google Sheet!", "success");
+        } else {
+          throw new Error(data.message || "Sync failed");
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-rose-500 absolute top-2.5 right-2.5";
+        showToast("Sync error. Check API URL in Settings.", "error");
+      } finally {
+        bar.classList.add("hidden");
+        if (syncIcon) syncIcon.classList.remove("animate-spin-fast");
+      }
+    }
+
+    function normalizeWallet(raw) {
+      const s = String(raw || "").toLowerCase();
+      if (s.includes("cash")) return "Cash";
+      if (s.includes("saving")) return "Savings Account";
+      return "Bank Account";
+    }
+
+    function renderAllScreens() {
+      // Calculate cumulative wallets
+      const w = { "Cash": 0, "Bank Account": 0, "Savings Account": 0 };
+      state.allIncome.forEach(i => { w[normalizeWallet(i.wallet)] += Number(i.amount || 0); });
+      state.allExpenses.forEach(e => { w[normalizeWallet(e.wallet)] -= Number(e.amount || 0); });
+      state.wallets = w;
+
+      renderHomeScreen();
+      renderWalletsScreen();
+      renderAnalyticScreen();
+      renderAiScreen();
+      renderHistoryScreen();
+      applyPrivacy();
+    }
+
+    function cycleHomeWalletView() {
+      state.walletCycleIdx = (state.walletCycleIdx + 1) % state.walletCycle.length;
+      updateHeroBalanceCard();
+    }
+
+    function updateHeroBalanceCard() {
+      const key = state.walletCycle[state.walletCycleIdx];
+      const balEl = document.getElementById("homeNetBalance");
+      const lblEl = document.getElementById("activeWalletLabel");
+
+      if (key === "all") {
+        const total = state.wallets["Cash"] + state.wallets["Bank Account"] + state.wallets["Savings Account"];
+        balEl.textContent = formatLKR(total);
+        lblEl.textContent = "ALL WALLETS • NET WORTH";
+      } else {
+        balEl.textContent = formatLKR(state.wallets[key]);
+        lblEl.textContent = `${key.toUpperCase()} BALANCE`;
+      }
+      applyPrivacy();
+    }
+
+    // ==========================================
+    // RENDER SCREEN 1: HOME
+    // ==========================================
+    function renderHomeScreen() {
+      updateHeroBalanceCard();
+
+      const mInc = state.allIncome.filter(i => String(i.month) === state.selectedMonth && !String(i.id || "").startsWith("TRF-"));
+      const mExp = state.allExpenses.filter(e => String(e.month) === state.selectedMonth && !String(e.id || "").startsWith("TRF-"));
+
+      const incSum = mInc.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const expSum = mExp.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      document.getElementById("homeMonthIncome").textContent = formatLKR(incSum, false);
+      document.getElementById("homeMonthExpense").textContent = formatLKR(expSum, false);
+
+      const expPct = incSum > 0 ? Math.round((expSum / incSum) * 100) : 0;
+      const leftPct = incSum > 0 ? Math.max(0, 100 - expPct) : 0;
+      document.getElementById("homeIncomeBadge").textContent = `${leftPct}%`;
+      document.getElementById("homeExpenseBadge").textContent = `${expPct}%`;
+
+      // Render Horizontal Saving Goals Carousel
+      const carousel = document.getElementById("homeGoalsCarousel");
+      carousel.innerHTML = "";
+
+      if (!state.goalsList.length) {
+        carousel.innerHTML = `
+          <div onclick="openActionSheet('goal')" class="min-w-[240px] bg-white rounded-2xl p-4 border border-dashed border-slate-300 cursor-pointer">
+            <p class="text-xs font-extrabold text-slate-800">+ Create Saving Goal</p>
+            <p class="text-[11px] text-slate-400 mt-1">Track targets like Bike, Phone, or Fund</p>
+          </div>
+        `;
+      } else {
+        state.goalsList.forEach(g => {
+          const saved = Number(g.savedamount || 0);
+          const target = Number(g.targetamount || 0);
+          const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+          const rem = Math.max(0, target - saved);
+
+          const card = document.createElement("div");
+          card.onclick = () => openMobDeposit(g.id, g.goalname);
+          card.className = "min-w-[245px] max-w-[245px] bg-white rounded-[22px] p-4 border border-slate-100 shadow-2xs shrink-0 cursor-pointer active:scale-98 transition";
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(g.goalname)}</p>
+              <p class="sensitive-val text-[11px] font-bold text-slate-700 shrink-0">${formatLKR(saved, false)} / ${formatLKR(target, false)}</p>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden my-2.5">
+              <div class="h-full bg-blue-600 rounded-full" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="text-slate-400 font-medium">${formatLKR(rem, false)} more to reach goal</span>
+              <span class="font-extrabold text-blue-600">${pct}%</span>
+            </div>
+          `;
+          carousel.appendChild(card);
+        });
+      }
+
+      // Render Recent Activity (Top 5)
+      const list = document.getElementById("homeRecentList");
+      const empty = document.getElementById("homeEmptyActivity");
+      list.innerHTML = "";
+
+      const combined = [
+        ...state.allIncome.filter(i => String(i.month) === state.selectedMonth).map(i => ({
+          type: "income", title: i.source || "Income", sub: `${normalizeWallet(i.wallet)} • ${i.date}`, amount: Number(i.amount || 0), date: i.date
+        })),
+        ...state.allExpenses.filter(e => String(e.month) === state.selectedMonth).map(e => ({
+          type: "expense", title: e.note || e.category || "Expense", sub: `${e.category} • ${e.date}`, amount: Number(e.amount || 0), date: e.date
+        }))
+      ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+      if (!combined.length) {
+        empty.classList.remove("hidden");
+      } else {
+        empty.classList.add("hidden");
+        combined.forEach(tx => {
+          const isInc = tx.type === "income";
+          const row = document.createElement("div");
+          row.className = "py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3";
+          row.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full ${isInc ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"} flex items-center justify-center shrink-0">
+                <i data-lucide="${isInc ? "arrow-down-left" : "shopping-bag"}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(tx.title)}</p>
+                <p class="text-[10px] text-slate-400 truncate">${escapeHtml(tx.sub)}</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="sensitive-val text-xs font-extrabold ${isInc ? "text-emerald-500" : "text-rose-500"}">
+                ${isInc ? "+" : "-"}${formatLKR(tx.amount, false)}
+              </p>
+              <span class="text-[10px] text-slate-400">${isInc ? "Income" : "Expense"}</span>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+      }
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // RENDER SCREEN 2: ANALYTIC
+    // ==========================================
+    function setAnalyticMode(mode) {
+      state.analyticMode = mode;
+      const incBtn = document.getElementById("analyticTabIncome");
+      const expBtn = document.getElementById("analyticTabExpense");
+      if (mode === "income") {
+        incBtn.className = "py-2 rounded-full bg-white text-slate-900 text-xs font-bold shadow-2xs transition";
+        expBtn.className = "py-2 rounded-full text-slate-500 text-xs font-semibold transition";
+      } else {
+        expBtn.className = "py-2 rounded-full bg-white text-slate-900 text-xs font-bold shadow-2xs transition";
+        incBtn.className = "py-2 rounded-full text-slate-500 text-xs font-semibold transition";
+      }
+      renderAnalyticScreen();
+    }
+
+    function renderAnalyticScreen() {
+      const isInc = state.analyticMode === "income";
+      const records = (isInc ? state.allIncome : state.allExpenses)
+        .filter(r => String(r.month) === state.selectedMonth && !String(r.id || "").startsWith("TRF-"));
+
+      const total = records.reduce((s, r) => s + Number(r.amount || 0), 0);
+      document.getElementById("analyticTotalLabel").textContent = isInc ? "Total Income" : "Total Expense";
+      document.getElementById("analyticTotalValue").textContent = formatLKR(total);
+      document.getElementById("analyticCatTitle").textContent = isInc ? "Income by Source" : "Expense by Category";
+      document.getElementById("analyticCatTotal").textContent = formatLKR(total, false);
+
+      // Group by Day of Week (Sun..Sat) matching middle screenshot
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const daySums = [0, 0, 0, 0, 0, 0, 0];
+      records.forEach(r => {
+        if (r.date) {
+          const d = new Date(r.date).getDay();
+          if (!isNaN(d)) daySums[d] += Number(r.amount || 0);
+        }
+      });
+
+      const barCtx = document.getElementById("analyticBarChart").getContext("2d");
+      if (barChartInst) barChartInst.destroy();
+      barChartInst = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: days,
+          datasets: [{
+            data: daySums,
+            backgroundColor: "#2563EB",
+            borderRadius: 999,
+            borderSkipped: false,
+            barThickness: 14
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: "#f1f5f9" },
+              ticks: { font: { size: 10 }, color: "#94a3b8", callback: v => v >= 1000 ? `${v/1000}k` : v }
+            },
+            x: {
+              border: { display: false },
+              grid: { display: false },
+              ticks: { font: { size: 10, weight: "600" }, color: "#64748b" }
+            }
+          }
+        }
+      });
+
+      // Category Doughnut
+      const groups = {};
+      records.forEach(r => {
+        const k = isInc ? (r.source || "Salary") : (r.category || "Other");
+        groups[k] = (groups[k] || 0) + Number(r.amount || 0);
+      });
+
+      const labels = Object.keys(groups);
+      const vals = Object.values(groups);
+      const colors = ["#10B981", "#2563EB", "#F97316", "#F43F5E", "#A855F7", "#06B6D4"];
+
+      const dCtx = document.getElementById("analyticDoughnutChart").getContext("2d");
+      if (doughnutChartInst) doughnutChartInst.destroy();
+      doughnutChartInst = new Chart(dCtx, {
+        type: "doughnut",
+        data: {
+          labels: labels.length ? labels : ["Empty"],
+          datasets: [{
+            data: vals.length ? vals : [1],
+            backgroundColor: vals.length ? colors.slice(0, labels.length) : ["#e2e8f0"],
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const legendEl = document.getElementById("analyticCatLegend");
+      legendEl.innerHTML = "";
+      labels.forEach((lbl, idx) => {
+        const col = colors[idx % colors.length];
+        legendEl.innerHTML += `
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="flex items-center gap-1.5 text-slate-600 truncate">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${col}"></span>
+              <span class="truncate">${escapeHtml(lbl)}</span>
+            </span>
+            <span class="sensitive-val font-bold text-slate-900 shrink-0">${formatLKR(vals[idx], false)}</span>
+          </div>
+        `;
+      });
+    }
+
+    // ==========================================
+    // RENDER SCREEN 3: AI ASSISTANT
+    // ==========================================
+    function renderAiScreen() {
+      const mInc = state.allIncome.filter(i => String(i.month) === state.selectedMonth && !String(i.id || "").startsWith("TRF-"));
+      const mExp = state.allExpenses.filter(e => String(e.month) === state.selectedMonth && !String(e.id || "").startsWith("TRF-"));
+
+      const incSum = mInc.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const expSum = mExp.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const spentPct = incSum > 0 ? Math.round((expSum / incSum) * 100) : 0;
+
+      document.getElementById("aiIncomeVal").textContent = formatLKR(incSum, false);
+      document.getElementById("aiExpenseVal").textContent = formatLKR(expSum, false);
+      document.getElementById("aiSavingsRateBadge").textContent = `${spentPct}% spent`;
+
+      // Last 5 months trend
+      const monthLabels = [];
+      const incTrend = [];
+      const expTrend = [];
+      const [yStr, mStr] = state.selectedMonth.split("-");
+      const baseDate = new Date(Number(yStr), Number(mStr) - 1, 1);
+      const shortNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      for (let offset = 4; offset >= 0; offset--) {
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth() - offset, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        monthLabels.push(shortNames[d.getMonth()]);
+        incTrend.push(state.allIncome.filter(i => String(i.month) === ym && !String(i.id || "").startsWith("TRF-")).reduce((s, x) => s + Number(x.amount || 0), 0));
+        expTrend.push(state.allExpenses.filter(e => String(e.month) === ym && !String(e.id || "").startsWith("TRF-")).reduce((s, x) => s + Number(x.amount || 0), 0));
+      }
+
+      const aiCtx = document.getElementById("aiTrendChart").getContext("2d");
+      if (aiTrendChartInst) aiTrendChartInst.destroy();
+      aiTrendChartInst = new Chart(aiCtx, {
+        type: "line",
+        data: {
+          labels: monthLabels,
+          datasets: [
+            { label: "Income", data: incTrend, borderColor: "#10B981", backgroundColor: "rgba(16,185,129,0.1)", fill: true, tension: 0.35, pointRadius: 2 },
+            { label: "Expense", data: expTrend, borderColor: "#F43F5E", backgroundColor: "rgba(244,63,94,0.1)", fill: true, tension: 0.35, pointRadius: 2 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, border: { display: false }, ticks: { font: { size: 9 }, color: "#94a3b8" } },
+            x: { border: { display: false }, grid: { display: false }, ticks: { font: { size: 9 }, color: "#64748b" } }
+          }
+        }
+      });
+
+      // Category stacked bar
+      const catTotals = {};
+      mExp.forEach(e => {
+        const c = e.category || "Other";
+        catTotals[c] = (catTotals[c] || 0) + Number(e.amount || 0);
+      });
+
+      const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      const colors = ["#10B981", "#2563EB", "#F97316", "#F43F5E", "#A855F7"];
+      const barWrap = document.getElementById("aiStackedBar");
+      const rowsWrap = document.getElementById("aiCategoryRows");
+      barWrap.innerHTML = "";
+      rowsWrap.innerHTML = "";
+
+      entries.forEach(([cat, val], idx) => {
+        const pct = expSum > 0 ? Math.round((val / expSum) * 100) : 0;
+        const col = colors[idx % colors.length];
+        barWrap.innerHTML += `<div style="width:${pct}%; background:${col}" class="h-full rounded-full"></div>`;
+        rowsWrap.innerHTML += `
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2 text-slate-700 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${col}"></span>
+              ${escapeHtml(cat)}
+            </span>
+            <div class="flex items-center gap-2.5">
+              <span class="sensitive-val font-bold text-slate-900">${formatLKR(val, false)}</span>
+              <span class="text-[11px] font-bold text-blue-600 w-8 text-right">${pct}%</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function handleAskAi(e) {
+      e.preventDefault();
+      const q = document.getElementById("aiQuestionInput").value.trim();
+      if (!q) return;
+      document.getElementById("aiUserPromptText").textContent = q;
+      document.getElementById("aiQuestionInput").value = "";
+
+      const mInc = state.allIncome.filter(i => String(i.month) === state.selectedMonth && !String(i.id || "").startsWith("TRF-")).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const mExp = state.allExpenses.filter(e => String(e.month) === state.selectedMonth && !String(e.id || "").startsWith("TRF-")).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const rem = mInc - mExp;
+      const idealSave = mInc * 0.2;
+
+      document.getElementById("aiNarrativeText").textContent =
+        `For ${state.selectedMonth}, your total income is ${formatLKR(mInc, false)} and expenses are ${formatLKR(mExp, false)}. You currently have ${formatLKR(rem, false)} remaining (20% recommended savings target: ${formatLKR(idealSave, false)}).`;
+    }
+
+    function refreshAiSummary() {
+      document.getElementById("aiUserPromptText").textContent = "Prepare this month's analysis summary and graphs for the last 5 months.";
+      renderAiScreen();
+      showToast("AI insights refreshed!", "success");
+    }
+
+    // ==========================================
+    // RENDER SCREEN 4 & 5: WALLETS & HISTORY
+    // ==========================================
+    function renderWalletsScreen() {
+      document.getElementById("walletScreenCash").textContent = formatLKR(state.wallets["Cash"]);
+      document.getElementById("walletScreenBank").textContent = formatLKR(state.wallets["Bank Account"]);
+      document.getElementById("walletScreenSavings").textContent = formatLKR(state.wallets["Savings Account"]);
+
+      const container = document.getElementById("walletScreenGoalsList");
+      container.innerHTML = "";
+      state.goalsList.forEach(g => {
+        const saved = Number(g.savedamount || 0);
+        const target = Number(g.targetamount || 0);
+        const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+        container.innerHTML += `
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-extrabold text-slate-900">${escapeHtml(g.goalname)}</p>
+                <p class="sensitive-val text-[11px] text-slate-500">${formatLKR(saved, false)} / ${formatLKR(target, false)}</p>
+              </div>
+              <button onclick="openMobDeposit('${escapeHtml(g.id)}', '${escapeHtml(g.goalname)}')" class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+                + Deposit
+              </button>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-600 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function setHistoryFilter(f) {
+      state.historyFilter = f;
+      document.getElementById("histFilterAll").className = f === "all" ? "px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold" : "px-3.5 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-xs font-semibold";
+      document.getElementById("histFilterExp").className = f === "expense" ? "px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold" : "px-3.5 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-xs font-semibold";
+      document.getElementById("histFilterInc").className = f === "income" ? "px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold" : "px-3.5 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-xs font-semibold";
+      renderHistoryScreen();
+    }
+
+    function renderHistoryScreen() {
+      const q = (document.getElementById("historySearchInput").value || "").toLowerCase();
+      const list = document.getElementById("fullHistoryList");
+      list.innerHTML = "";
+
+      let items = [];
+      if (state.historyFilter === "all" || state.historyFilter === "income") {
+        state.allIncome.filter(i => String(i.month) === state.selectedMonth).forEach(i => {
+          items.push({ type: "income", id: i.id, title: i.source || "Income", sub: `${normalizeWallet(i.wallet)} • ${i.date}`, amount: Number(i.amount || 0), date: i.date });
+        });
+      }
+      if (state.historyFilter === "all" || state.historyFilter === "expense") {
+        state.allExpenses.filter(e => String(e.month) === state.selectedMonth).forEach(e => {
+          items.push({ type: "expense", id: e.id, title: e.note || e.category || "Expense", sub: `${e.category} • ${normalizeWallet(e.wallet)} • ${e.date}`, amount: Number(e.amount || 0), date: e.date });
+        });
+      }
+
+      items = items.filter(x => !q || x.title.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q))
+                   .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (!items.length) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No matching transactions</p>`;
+        return;
+      }
+
+      items.forEach(tx => {
+        const isInc = tx.type === "income";
+        list.innerHTML += `
+          <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(tx.title)}</p>
+              <p class="text-[10px] text-slate-400 truncate">${escapeHtml(tx.sub)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="sensitive-val text-xs font-extrabold ${isInc ? "text-emerald-500" : "text-rose-500"}">
+                ${isInc ? "+" : "-"}${formatLKR(tx.amount, false)}
+              </span>
+              <button onclick="deleteRecord('${tx.type}', '${escapeHtml(tx.id)}')" class="p-1 text-slate-300 hover:text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+      applyPrivacy();
+    }
+
+    // ==========================================
+    // BOTTOM SHEET FORMS (POST TO GOOGLE SHEET)
+    // ==========================================
+    function openActionSheet(tab = "expense") {
+      document.getElementById("actionBottomSheet").classList.remove("hidden");
+      document.getElementById("actionBottomSheet").classList.add("flex");
+      switchSheetTab(tab);
+    }
+
+    function closeActionSheet() {
+      document.getElementById("actionBottomSheet").classList.add("hidden");
+      document.getElementById("actionBottomSheet").classList.remove("flex");
+    }
+
+    function switchSheetTab(tab) {
+      const forms = { expense: "mobExpenseForm", income: "mobIncomeForm", transfer: "mobTransferForm", goal: "mobGoalForm" };
+      const btns = { expense: "sheetTabExpense", income: "sheetTabIncome", transfer: "sheetTabTransfer", goal: "sheetTabGoal" };
+      Object.keys(forms).forEach(k => {
+        document.getElementById(forms[k]).classList.toggle("hidden", k !== tab);
+        document.getElementById(btns[k]).className = k === tab
+          ? "px-3 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white"
+          : "px-3 py-1 rounded-full text-[11px] font-bold text-slate-600";
+      });
+    }
+
+    async function submitMobileExpense(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("mExpAmount").value);
+      const wallet = document.getElementById("mExpWallet").value;
+      const category = document.getElementById("mExpCategory").value;
+      const date = document.getElementById("mExpDate").value;
+      const note = document.getElementById("mExpNote").value.trim();
+      const month = date ? date.substring(0, 7) : state.selectedMonth;
+
+      const btn = document.getElementById("mExpSubmitBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "addExpense", month, date, category, note, amount, wallet }),
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          document.getElementById("mExpAmount").value = "";
+          document.getElementById("mExpNote").value = "";
+          closeActionSheet();
+          showToast("Expense saved to Google Sheet!", "success");
+          await fetchData();
+        }
+      } catch (err) {
+        showToast("Error saving expense", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Save Expense";
+      }
+    }
+
+    async function submitMobileIncome(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("mIncAmount").value);
+      const wallet = document.getElementById("mIncWallet").value;
+      const source = document.getElementById("mIncSource").value;
+      const date = document.getElementById("mIncDate").value;
+      const month = date ? date.substring(0, 7) : state.selectedMonth;
+
+      const btn = document.getElementById("mIncSubmitBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "addIncome", month, source, amount, date, wallet }),
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          document.getElementById("mIncAmount").value = "";
+          closeActionSheet();
+          showToast("Income saved to Google Sheet!", "success");
+          await fetchData();
+        }
+      } catch (err) {
+        showToast("Error saving income", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Save Income";
+      }
+    }
+
+    async function submitMobileTransfer(e) {
+      e.preventDefault();
+      const fromWallet = document.getElementById("mTrfFrom").value;
+      const toWallet = document.getElementById("mTrfTo").value;
+      const amount = parseFloat(document.getElementById("mTrfAmount").value);
+      const note = document.getElementById("mTrfNote").value.trim();
+      const date = document.getElementById("mExpDate").value;
+      const month = date ? date.substring(0, 7) : state.selectedMonth;
+
+      if (fromWallet === toWallet) {
+        showToast("Select two different wallets", "error");
+        return;
+      }
+
+      const btn = document.getElementById("mTrfSubmitBtn");
+      btn.disabled = true; btn.textContent = "Transferring...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "transferWallet", fromWallet, toWallet, amount, date, month, note }),
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          document.getElementById("mTrfAmount").value = "";
+          closeActionSheet();
+          showToast("Wallet transfer complete!", "success");
+          await fetchData();
+        }
+      } catch (err) {
+        showToast("Transfer failed", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Transfer Now";
+      }
+    }
+
+    async function submitMobileGoal(e) {
+      e.preventDefault();
+      const goalName = document.getElementById("mGoalName").value.trim();
+      const targetAmount = parseFloat(document.getElementById("mGoalTarget").value);
+      const savedAmount = parseFloat(document.getElementById("mGoalInitial").value) || 0;
+
+      const btn = document.getElementById("mGoalSubmitBtn");
+      btn.disabled = true; btn.textContent = "Creating...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "addGoal", goalName, targetAmount, savedAmount, deadline: "", status: "In Progress" }),
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          document.getElementById("mGoalName").value = "";
+          document.getElementById("mGoalTarget").value = "";
+          closeActionSheet();
+          showToast("Saving goal created!", "success");
+          await fetchData();
+        }
+      } catch (err) {
+        showToast("Failed to create goal", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Create Saving Goal";
+      }
+    }
+
+    function openMobDeposit(id, name) {
+      state.activeDepositGoal = { id, name };
+      document.getElementById("mobDepositTitle").textContent = name;
+      document.getElementById("mobDepositAmount").value = "";
+      document.getElementById("mobDepositModal").classList.remove("hidden");
+      document.getElementById("mobDepositModal").classList.add("flex");
+    }
+
+    function closeMobDeposit() {
+      document.getElementById("mobDepositModal").classList.add("hidden");
+      document.getElementById("mobDepositModal").classList.remove("flex");
+    }
+
+    async function submitMobDeposit(e) {
+      e.preventDefault();
+      if (!state.activeDepositGoal) return;
+      const addAmount = parseFloat(document.getElementById("mobDepositAmount").value);
+      const wallet = document.getElementById("mobDepositWallet").value;
+      const date = document.getElementById("mExpDate").value;
+
+      const btn = document.getElementById("mobDepositBtn");
+      btn.disabled = true; btn.textContent = "Updating...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "updateGoal",
+            id: state.activeDepositGoal.id,
+            addAmount,
+            deductFromWallet: true,
+            wallet,
+            date,
+            month: state.selectedMonth
+          }),
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          closeMobDeposit();
+          showToast("Funds added to goal!", "success");
+          await fetchData();
+        }
+      } catch (err) {
+        showToast("Deposit failed", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Confirm Deposit";
+      }
+    }
+
+    async function deleteRecord(type, id) {
+      showToast("Deleting from Google Sheet...", "success");
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete", type, id }),
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          showToast("Deleted!", "success");
+          await fetchData();
+        }
+      } catch (err) {
+        showToast("Delete failed", "error");
+      }
+    }
+
+    // ==========================================
+    // UTILS
+    // ==========================================
+    function formatLKR(amount, decimals = true) {
+      const n = Number(amount) || 0;
+      return "Rs. " + n.toLocaleString("en-LK", {
+        minimumFractionDigits: decimals ? 2 : 0,
+        maximumFractionDigits: decimals ? 2 : 0
+      });
+    }
+
+    function showToast(msg, type = "success") {
+      const c = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `px-4 py-2.5 rounded-full text-xs font-bold shadow-lg text-white ${type === "success" ? "bg-slate-900" : "bg-rose-600"}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
